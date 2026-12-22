@@ -48,8 +48,9 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 // A note can come from anyone (public notes): show only a cleaned copy (shared/noteContent.ts).
 // Not a note yet (a new, empty one): start with an empty page.
+// toRaw: read the note itself, not through Vue's watching wrapper (that is many times slower for a big note).
 function normalizeContent(c: Record<string, any> | null | undefined) {
-  return cleanNoteContent(c) ?? ''
+  return cleanNoteContent(toRaw(c)) ?? ''
 }
 
 const editor = useEditor({

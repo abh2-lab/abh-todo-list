@@ -15,6 +15,10 @@ const props = defineProps<{
   locked?: boolean
   /** Goes up when the open note has a newer version to show. */
   reloadKey?: number
+  /** The note that is opening, while the "Loading" sign shows. */
+  opening?: { title: string } | null
+  /** No note could be opened. */
+  openFailed?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -29,6 +33,8 @@ const emit = defineEmits<{
   'set-shared': [on: boolean]
   'update:view': [view: AppView]
   'open-pending': []
+  /** "Try again" when no note could be opened. */
+  'retry-open': []
 }>()
 
 const { loggedIn } = useUserSession()
@@ -166,16 +172,22 @@ watch(tour.open, (isOpen) => {
         :ref="setEditorRef"
         :model-value="editorContent"
         :doc-id="activeDoc.id"
-        :editable="!viewMode && !locked"
+        :editable="!viewMode && !locked && !opening"
         :task-mode="taskMode"
         :reload-key="reloadKey"
         @update:model-value="emit('update-content', $event)"
         @update:toc-headings="emit('update-toc', $event)"
         @save-status="emit('update-save-status', $event)"
       />
-      <div v-else class="flex-1 flex items-center justify-center text-[#2a2a2a] text-sm select-none">
-        Loading…
-      </div>
+
+      <!-- Over the note (and its toolbar) until it is ready -->
+      <NoteLoading
+        v-if="opening || !activeDoc"
+        class="absolute inset-0 z-[15]"
+        :title="opening?.title"
+        :failed="openFailed"
+        @retry="emit('retry-open')"
+      />
     </div>
 
     <!-- Daily tasks -->

@@ -62,9 +62,13 @@ export function isSafeLinkHref(href: unknown): href is string {
 
 /** A picture or video address: a web address, a pasted picture (data:image/…), or a file on this site. */
 export function isSafeMediaSrc(src: unknown): src is string {
-  if (typeof src !== 'string' || src.trim() === '') return false
+  if (typeof src !== 'string') return false
+  const s = src.trim()
+  if (s === '') return false
+  // A pasted picture can be some MB long: look only at its start (reading all of it as an address is slow).
+  if (/^data:/i.test(s)) return IMAGE_DATA.test(s)
   const protocol = protocolOf(src)
-  return protocol === 'http:' || protocol === 'https:' || (protocol === 'data:' && IMAGE_DATA.test(src.trim()))
+  return protocol === 'http:' || protocol === 'https:'
 }
 
 /**

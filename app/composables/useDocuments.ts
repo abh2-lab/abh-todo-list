@@ -23,6 +23,34 @@ function isNewer(a: string | undefined, b: string | undefined) {
 /** How the address changes when a note is opened: a new entry (Back goes to the note before), the same entry, or not at all. */
 export type OpenHow = 'push' | 'replace' | 'none'
 
+/** Wait until the browser has drawn the page as it is now. (A hidden tab draws nothing: then only a moment.) */
+function drawn() {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, 300)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      clearTimeout(timer)
+      resolve()
+    }))
+  })
+}
+
+/** A big note (many lines, or pictures inside it): the browser needs a moment to show it. */
+function isBig(content: unknown): boolean {
+  let nodes = 0
+  let letters = 0
+  const walk = (node: any): boolean => {
+    if (!node || typeof node !== 'object') return false
+    if (typeof node.text === 'string') letters += node.text.length
+    if (typeof node.attrs?.src === 'string') letters += node.attrs.src.length
+    if (++nodes > 1000 || letters > 200_000) return true
+    return Array.isArray(node.content) && node.content.some(walk)
+  }
+  return walk(content)
+}
+
+// A note that opens faster than this shows no "Loading" sign (it would only flicker).
+const SIGN_AFTER_MS = 150
+
 export function useDocuments(opts: {
   /** The note to open first (from the address). */
   initialDocId?: string | null
@@ -38,7 +66,8 @@ export function useDocuments(opts: {
   const docs = ref<DocMeta[]>([])
   const activeDoc = ref<FullDoc | null>(null)
   const saveStatus = ref<'saved' | 'saving' | 'unsaved'>('saved')
-  const editorContent = ref<Record<string, any>>({})
+  // shallow: Vue doesn't watch inside the note (it can be very big, and it is always replaced as a whole).
+  const editorContent = shallowRef<Record<string, any>>({})
   const tocHeadings = ref<TocHeading[]>([])
   const editorRef = ref<InstanceType<typeof EditorRootComp> | null>(null)
   // Goes up when the open note gets a newer version from the server, so the editor shows it.
@@ -163,12 +192,39 @@ export function useDocuments(opts: {
     docs.value = await $fetch<DocMeta[]>('/api/documents')
   }
 
+  // ---- The "Loading" sign (NoteLoading.vue) ----
+  // The note that is opening, while the sign shows. The note can't be changed then.
+  const opening = ref<{ title: string } | null>(null)
+  // No note could be opened: the sign says so, with "Try again".
+  const openFailed = ref(false)
+  let signTimer: ReturnType<typeof setTimeout> | null = null
+
+  function showSign(id: string, afterMs: number) {
+    if (signTimer) clearTimeout(signTimer)
+    const show = () => { opening.value = { title: titleOfListed(id) } }
+    // Nothing is open yet, or the sign shows already (for another note): right away.
+    if (!afterMs || opening.value || !activeDoc.value) show()
+    else signTimer = setTimeout(show, afterMs)
+  }
+
+  function hideSign() {
+    if (signTimer) clearTimeout(signTimer)
+    signTimer = null
+    opening.value = null
+  }
+
+  function titleOfListed(id: string) {
+    return docs.value.find((d) => d.id === id)?.title.trim() ?? ''
+  }
+
   // Opening one note after the other quickly: only the last one opens.
   let loadsStarted = 0
 
   /** Open a note. False if it could not be opened (or another note was asked for meanwhile). */
   async function loadDoc(id: string, how: OpenHow = 'push'): Promise<boolean> {
     const n = ++loadsStarted
+    openFailed.value = false
+    showSign(id, SIGN_AFTER_MS)
     let doc: FullDoc
     let now: Awaited<ReturnType<typeof fetchEditors>>
     try {
@@ -179,6 +235,8 @@ export function useDocuments(opts: {
       ])
     } catch (e) {
       if (n === loadsStarted) {
+        hideSign()
+        if (!activeDoc.value) openFailed.value = true
         showNotice(errorStatus(e) === 404
           ? 'This note can\'t be opened. It may have been moved to the Trash.'
           : 'Could not open this note. Check your connection and try again.')
@@ -186,9 +244,15 @@ export function useDocuments(opts: {
       return false
     }
     if (n !== loadsStarted) return false
+    if (isBig(doc.content)) {
+      // Drawing it keeps the browser busy for a moment: first make sure the sign is on the screen.
+      showSign(id, 0)
+      await drawn()
+      if (n !== loadsStarted) return false
+    }
     const left = activeDoc.value?.id
     if (left && left !== id) leaveNote(left)
-    activeDoc.value = doc
+    activeDoc.value = { ...doc, content: markRaw(doc.content ?? {}) }
     versions.set(id, doc.updatedAt)
     editorContent.value = (doc.content as Record<string, any>) ?? {}
     saveStatus.value = 'saved'
@@ -196,6 +260,8 @@ export function useDocuments(opts: {
     editors.value = now?.editors ?? []
     hold.value = editors.value.length ? 'opened' : null
     if (how !== 'none') opts.onOpen?.(id, how)
+    // Take the sign away when the note is really on the screen.
+    void nextTick().then(drawn).then(() => { if (n === loadsStarted) hideSign() })
     return true
   }
 
@@ -314,6 +380,7 @@ export function useDocuments(opts: {
       showNotice(errorStatus(e) === 429
         ? errorMessage(e) ?? 'You made too many new notes today. Please try again tomorrow.'
         : 'Could not make a new note. Check your connection and try again.')
+      if (!activeDoc.value) openFailed.value = true
       return
     }
     docs.value.unshift(doc)
@@ -392,6 +459,7 @@ export function useDocuments(opts: {
       editors.value = []
       hold.value = null
       if (!next) await newDoc({ how: 'replace' })
+      else if (!opening.value) openFailed.value = true
     }
   }
 
@@ -463,11 +531,15 @@ export function useDocuments(opts: {
 
   let editorsTimer: ReturnType<typeof setInterval> | null = null
 
-  onMounted(async () => {
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    window.addEventListener('pagehide', onPageHide)
-    editorsTimer = setInterval(() => void checkEditors(), CHECK_EDITORS_MS)
-    await loadDocs()
+  /** Load the notes list and open the first note (also "Try again" when that did not work). */
+  async function openFirst() {
+    openFailed.value = false
+    try {
+      await loadDocs()
+    } catch {
+      openFailed.value = true
+      return
+    }
     // The address names a note (/note/<id>, or a link from the task list): open it, if it is one of your notes.
     const wanted = opts.initialDocId
     if (wanted) {
@@ -485,9 +557,17 @@ export function useDocuments(opts: {
     } else {
       await newDoc({ how: 'replace' })
     }
+  }
+
+  onMounted(() => {
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pagehide', onPageHide)
+    editorsTimer = setInterval(() => void checkEditors(), CHECK_EDITORS_MS)
+    void openFirst()
   })
 
   onBeforeUnmount(() => {
+    if (signTimer) clearTimeout(signTimer)
     document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('pagehide', onPageHide)
     if (editorsTimer) clearInterval(editorsTimer)
@@ -510,6 +590,9 @@ export function useDocuments(opts: {
     hold,
     conflict,
     locked,
+    opening,
+    openFailed,
+    openFirst,
     loadDoc,
     newDoc,
     deleteDoc,

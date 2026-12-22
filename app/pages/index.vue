@@ -53,6 +53,9 @@ const {
   hold,
   conflict,
   locked,
+  opening,
+  openFailed,
+  openFirst,
   editAnyway,
   justRead,
   keepMine,
@@ -229,6 +232,9 @@ onBeforeUnmount(() => {
       :pending-count="pendingCount"
       :locked="locked"
       :reload-key="reloadKey"
+      :opening="opening"
+      :open-failed="openFailed"
+      @retry-open="openFirst"
       @select-doc="openDoc"
       @delete-doc="deleteDoc"
       @open-trash="trashOpen = true"
@@ -293,7 +299,7 @@ onBeforeUnmount(() => {
         </Transition>
 
         <!-- Notes (kept alive while Daily tasks is open, so the editor keeps its place) -->
-        <div v-show="view === 'notes'" class="flex flex-1 min-w-0 min-h-0 overflow-hidden">
+        <div v-show="view === 'notes'" class="relative flex flex-1 min-w-0 min-h-0 overflow-hidden">
           <!-- Editor column -->
           <div class="flex flex-col flex-1 min-w-0 overflow-hidden">
             <!-- Toolbar — plain v-if avoids Transition + multi-root warning -->
@@ -308,21 +314,26 @@ onBeforeUnmount(() => {
               ref="editorRef"
               :model-value="editorContent"
               :doc-id="activeDoc.id"
-              :editable="!viewMode && !locked"
+              :editable="!viewMode && !locked && !opening"
               :task-mode="taskMode"
               :reload-key="reloadKey"
               @update:model-value="onContentUpdate"
               @update:toc-headings="tocHeadings = $event"
               @save-status="onEditorSaveStatus"
             />
-
-            <div v-else class="flex-1 flex items-center justify-center text-[#2a2a2a] text-sm select-none">
-              Loading…
-            </div>
           </div>
 
           <!-- TOC sidebar -->
           <TableOfContents :headings="tocHeadings" @jump="jumpToHeading" />
+
+          <!-- Over the note (and its toolbar) until it is ready -->
+          <NoteLoading
+            v-if="opening || !activeDoc"
+            class="absolute inset-0 z-[15]"
+            :title="opening?.title"
+            :failed="openFailed"
+            @retry="openFirst"
+          />
         </div>
 
         <!-- Daily tasks -->

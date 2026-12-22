@@ -99,12 +99,7 @@ function jumpToHeading(pos: number) {
     </div>
 
     <!-- Loading -->
-    <div
-      v-else-if="!doc"
-      class="absolute left-0 right-0 bottom-0 top-11 flex items-center justify-center text-[#2a2a2a] text-sm select-none"
-    >
-      Loading…
-    </div>
+    <NoteLoading v-else-if="!doc" class="absolute left-0 right-0 bottom-0 top-11" />
 
     <!-- Body -->
     <div

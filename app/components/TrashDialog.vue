@@ -20,7 +20,7 @@ const items = ref<TrashedDoc[]>([])
 const loading = ref(false)
 const loadFailed = ref(false)
 // The note being read (view only). null = the list.
-const reading = ref<FullTrashedDoc | null>(null)
+const reading = shallowRef<FullTrashedDoc | null>(null)
 const busyId = ref<string | null>(null)
 const error = ref('')
 // After a restore: "“Note” is back in the notes list." with "Open it".

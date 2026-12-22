@@ -7,7 +7,7 @@ import type { FullDoc } from '~/types/docs'
 const props = defineProps<{ docId: string }>()
 const emit = defineEmits<{ close: [] }>()
 
-const doc = ref<FullDoc | null>(null)
+const doc = shallowRef<FullDoc | null>(null)
 const failed = ref(false)
 
 async function load(id: string) {
@@ -48,5 +48,6 @@ watch(() => props.docId, (id) => void load(id), { immediate: true })
         :editable="false"
       />
     </div>
+    <NoteLoading v-else class="flex-1" />
   </aside>
 </template>

@@ -13,7 +13,7 @@ interface FullDoc {
   updatedAt: string
 }
 
-const doc = ref<FullDoc | null>(null)
+const doc = shallowRef<FullDoc | null>(null)
 const error = ref(false)
 const tocHeadings = ref<TocHeading[]>([])
 const editorRef = ref<any>(null)
@@ -83,9 +83,7 @@ function formatDate(d: string) {
     </div>
 
     <!-- Loading -->
-    <div v-else-if="!doc" class="flex-1 flex items-center justify-center text-[#2a2a2a] text-sm select-none">
-      Loading…
-    </div>
+    <NoteLoading v-else-if="!doc" class="flex-1" />
 
     <!-- Content -->
     <div v-else class="flex flex-1 min-h-0 overflow-hidden">
