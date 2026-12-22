@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Daily tasks -->
-        <TasksView v-if="view === 'tasks'" class="flex-1 min-w-0" />
+        <TasksView v-if="view === 'tasks'" class="flex-1 min-w-0" :docs="docs" />
       </div>
     </div>
 

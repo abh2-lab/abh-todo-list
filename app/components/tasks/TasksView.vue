@@ -1,11 +1,29 @@
 <script setup lang="ts">
 import { CheckIcon, ExternalLinkIcon, LinkIcon, Trash2Icon, XIcon } from '@lucide/vue'
+import type { DocMeta } from '~/types/docs'
 import type { Task } from '~/types/tasks'
 
 // Daily tasks: a month calendar (left) and the tasks of the chosen day (right).
 // On small screens the list goes under the calendar.
 // Tasks are made in notes (the "Today's task" button). Their text is changed in the note.
+const props = defineProps<{
+  /** The notes list, for the note markers in the calendar. */
+  docs: DocMeta[]
+}>()
+
 const { tasksVersion, tasksChanged } = usePendingTasks()
+
+// The days you made a note on, and how many: the calendar marks them. Only your own private
+// notes: for a public note we don't know who made it.
+const noteDays = computed(() => {
+  const days = new Map<string, number>()
+  for (const d of props.docs) {
+    if (!d.isPrivate) continue
+    const key = toDayKey(new Date(d.createdAt))
+    days.set(key, (days.get(key) ?? 0) + 1)
+  }
+  return days
+})
 
 const today = ref(todayKey())
 const selected = ref(today.value)
@@ -284,6 +302,7 @@ watch(selected, () => {
         :today="today"
         :selected="selected"
         :tasks="tasks"
+        :note-days="noteDays"
         :loading="loading"
         :error="error"
         today-button

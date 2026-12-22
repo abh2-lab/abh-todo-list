@@ -191,7 +191,7 @@ watch(tour.open, (isOpen) => {
     </div>
 
     <!-- Daily tasks -->
-    <TasksView v-if="view === 'tasks'" class="absolute left-0 right-0 bottom-0 top-12" />
+    <TasksView v-if="view === 'tasks'" class="absolute left-0 right-0 bottom-0 top-12" :docs="docs" />
 
     <!-- Sidebar backdrop + drawer -->
     <Transition name="fade">

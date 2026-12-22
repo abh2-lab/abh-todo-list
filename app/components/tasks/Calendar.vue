@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ChevronLeftIcon, ChevronRightIcon } from '@lucide/vue'
+import { ChevronLeftIcon, ChevronRightIcon, FileTextIcon } from '@lucide/vue'
 import type { TaskState } from '~/utils/taskStatus'
 // A month calendar with one dot per task. Used by Daily tasks and by its share page.
 // green = done, red = not done and the day is over, grey = not done yet, amber = cancelled
+// A small page in the corner of a day: you have a note from that day (only in your own Daily tasks).
 interface DayTask {
   day: string
   done: boolean
@@ -23,6 +24,8 @@ const props = defineProps<{
   max?: string
   /** Show the "Today" button. */
   todayButton?: boolean
+  /** How many notes you have from each day, like "2026-11-09" → 2. Without it: no note markers (the share page). */
+  noteDays?: Map<string, number>
 }>()
 
 const emit = defineEmits<{
@@ -60,6 +63,12 @@ const monthStats = computed(() => {
   }
   return n
 })
+
+/** "Monday, 9 November", and "· 2 notes" when you have notes from that day. */
+function dayTitle(key: string) {
+  const notes = props.noteDays?.get(key)
+  return notes ? `${longDay(key)} · ${plural(notes, 'note')}` : longDay(key)
+}
 
 const DOT_CLASS: Record<TaskState, string> = {
   done: 'bg-[#22c55e]',
@@ -165,16 +174,27 @@ onBeforeUnmount(() => dotObserver?.disconnect())
               ? 'border-[#161616] bg-[#0a0a0a] hover:border-[#333]'
               : 'border-transparent hover:border-[#1f1f1f]',
         ]"
-        :title="longDay(key)"
+        :title="dayTitle(key)"
         @click="emit('pick', key)"
       >
-        <span
-          class="text-xs leading-none"
-          :class="key === today
-            ? 'text-[#818cf8] font-semibold'
-            : key.startsWith(monthPrefix) ? 'text-[#aaa]' : 'text-[#333]'"
-        >
-          {{ Number(key.slice(8)) }}
+        <span class="w-full h-3 flex items-center justify-between">
+          <span
+            class="text-xs leading-none"
+            :class="key === today
+              ? 'text-[#818cf8] font-semibold'
+              : key.startsWith(monthPrefix) ? 'text-[#aaa]' : 'text-[#333]'"
+          >
+            {{ Number(key.slice(8)) }}
+          </span>
+          <!-- You have at least one note from this day -->
+          <FileTextIcon
+            v-if="noteDays?.has(key)"
+            data-note-day
+            :size="12"
+            :stroke-width="2.25"
+            class="shrink-0 text-[#818cf8]"
+            :class="{ 'opacity-50': !key.startsWith(monthPrefix) }"
+          />
         </span>
         <!-- One dot per task. When they do not all fit: "+3" = 3 more tasks -->
         <span data-dots class="flex-1 min-h-0 w-full overflow-hidden flex flex-wrap content-start gap-[3px] mt-1.5">
@@ -198,6 +218,7 @@ onBeforeUnmount(() => dotObserver?.disconnect())
       <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#ef4444]" />Not done (day is over)</span>
       <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#4a4a4a]" />Not done yet</span>
       <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#f59e0b]" />Cancelled</span>
+      <span v-if="noteDays" class="flex items-center gap-1.5"><FileTextIcon :size="12" :stroke-width="2.25" class="text-[#818cf8]" />Has a note</span>
     </div>
     <div class="mt-2 text-xs text-[#555]">
       This month: <span class="text-[#22c55e]">{{ monthStats.done }} done</span>
