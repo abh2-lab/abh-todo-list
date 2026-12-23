@@ -12,6 +12,7 @@ import ResizableMedia from './ResizableMedia.vue'
 import type { TocHeading } from '~/types/editor'
 import { TaskLines } from '~/lib/taskLines'
 import { SafeLink } from '~/lib/safeLink'
+import { NoteHit, revealHit } from '~/lib/noteHit'
 import { LINK_REL, cleanNoteContent } from '#shared/noteContent'
 
 const props = defineProps<{
@@ -88,6 +89,7 @@ const editor = useEditor({
       },
     }),
     TaskLines,
+    NoteHit,
   ],
   editorProps: {
     handlePaste(view, event) {
@@ -206,8 +208,22 @@ watch(
       showState(e, next.apply(next.tr.setSelection(selection)), scroller.value?.scrollTop ?? 0)
     }
     buildToc(e)
+    revealLine()
   },
 )
+
+// A line found with the search: jump to it when its note is open.
+const focusLine = useFocusLine()
+function revealLine() {
+  const ask = focusLine.value
+  if (!ask || !editor.value || ask.docId !== props.docId) return
+  focusLine.value = null
+  // Wait a moment so the note is drawn before we jump.
+  setTimeout(() => {
+    if (editor.value && props.docId === ask.docId) revealHit(editor.value, ask.typed, ask.nth)
+  }, 50)
+}
+watch([focusLine, editor], revealLine, { immediate: true })
 
 // "Today's task" lines: tags, ticks and the link with the Daily tasks list.
 const {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { TocHeading } from '~/types/editor'
 import type { AppView, DocMeta, FullDoc } from '~/types/docs'
+import type { FocusLine } from '~/composables/useFocusLine'
 import EditorRootComp from '~/components/editor/EditorRoot.vue'
 
 const props = defineProps<{
@@ -23,6 +24,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'select-doc': [id: string]
+  'open-line': [line: FocusLine]
   'delete-doc': [id: string]
   'open-trash': []
   'new-doc': [opts?: { private?: boolean }]
@@ -210,6 +212,7 @@ watch(tour.open, (isOpen) => {
         :active-id="view === 'notes' ? activeDoc?.id ?? null : null"
         :logged-in="loggedIn"
         @select="handleSidebarSelect"
+        @open-line="emit('open-line', $event)"
         @delete="emit('delete-doc', $event)"
         @open-trash="emit('open-trash')"
         @new-doc="handleNewFromSidebar"

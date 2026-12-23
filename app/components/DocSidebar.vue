@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { ChevronRightIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
+import { ChevronRightIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from '@lucide/vue'
+import type { FocusLine } from '~/composables/useFocusLine'
 import type { DocMeta } from '~/types/docs'
+import { SEARCH_MAX } from '#shared/noteSearch'
 
 const props = defineProps<{
   docs: DocMeta[]
@@ -13,6 +15,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   select: [id: string]
+  /** A line found with the search: open its note at that line. */
+  'open-line': [line: FocusLine]
   delete: [id: string]
   'new-doc': [opts: { private?: boolean }]
   /** The Trash button: deleted notes (read or restore them for 30 days). */
@@ -36,6 +40,27 @@ function pick(id: string) {
   emit('select', id)
   emit('close')
 }
+
+// ---- Search in all notes. The words stay when the list closes, so you can go on to the next result. ----
+const search = useState('note-search', () => '')
+const searchBox = ref<HTMLInputElement | null>(null)
+
+function focusSearch() {
+  searchBox.value?.focus()
+  searchBox.value?.select()
+}
+
+function clearSearch() {
+  search.value = ''
+  searchBox.value?.focus()
+}
+
+function openLine(line: FocusLine) {
+  emit('open-line', line)
+  emit('close')
+}
+
+defineExpose({ focusSearch })
 
 function handleDelete(id: string) {
   if (confirm('Move this note to the Trash? You can get it back for 30 days.')) {
@@ -168,8 +193,44 @@ onBeforeUnmount(() => document.documentElement.classList.remove('is-resizing'))
       </button>
     </div>
 
+    <!-- Search in the names and the text of all notes -->
+    <div class="relative shrink-0 px-3 py-2 border-b border-[#161616]">
+      <SearchIcon :size="14" class="pointer-events-none absolute left-[1.35rem] top-1/2 -translate-y-1/2 text-[#666]" />
+      <input
+        ref="searchBox"
+        v-model="search"
+        data-note-search
+        type="text"
+        inputmode="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        spellcheck="false"
+        :maxlength="SEARCH_MAX"
+        placeholder="Search in all notes…"
+        aria-label="Search in all notes"
+        class="w-full rounded border border-[#1f1f1f] bg-[#0d0d0d] py-1.5 pl-8 pr-8 text-sm text-[#f0f0f0] placeholder-[#555] outline-none transition-colors focus:border-[#6366f1]"
+        @keydown.esc.stop="clearSearch"
+      >
+      <button
+        v-if="search"
+        class="absolute right-4 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-[#777] hover:text-[#f0f0f0]"
+        title="Clear the search"
+        @click="clearSearch"
+      >
+        <XIcon :size="14" />
+      </button>
+    </div>
+
+    <NoteSearchResults
+      v-if="search.trim()"
+      :query="search"
+      :active-id="activeId"
+      @select="pick"
+      @open-line="openLine"
+    />
+
     <!-- Logged out: one list (all notes are public) -->
-    <div v-if="!loggedIn" class="flex-1 overflow-y-auto py-1.5">
+    <div v-else-if="!loggedIn" class="flex-1 overflow-y-auto py-1.5">
       <div v-if="docs.length === 0" class="px-4 py-8 text-sm text-[#333] text-center select-none leading-relaxed">
         No documents yet.<br/>Click New to create one.
       </div>

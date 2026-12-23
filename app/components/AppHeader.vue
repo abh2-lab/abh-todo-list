@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EyeIcon, LockIcon, PanelLeftIcon, PencilIcon, PlusIcon } from '@lucide/vue'
+import { EyeIcon, LockIcon, PanelLeftIcon, PencilIcon, PlusIcon, SearchIcon } from '@lucide/vue'
 import type { AppView } from '~/types/docs'
 
 const props = defineProps<{
@@ -19,6 +19,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:title': [value: string]
   'toggle-sidebar': []
+  /** Open the notes list with the cursor in its search box. */
+  search: []
   'toggle-view-mode': []
   'new-doc': []
   'set-shared': [on: boolean]
@@ -68,6 +70,13 @@ function onTitleKeydown(e: KeyboardEvent) {
         @click="emit('toggle-sidebar')"
       >
         <PanelLeftIcon :size="18" />
+      </button>
+      <button
+        class="flex items-center justify-center w-8 h-8 -ml-1.5 rounded text-[#555] hover:text-[#f0f0f0] hover:bg-[#1a1a1a] transition-colors shrink-0"
+        title="Search in all notes"
+        @click="emit('search')"
+      >
+        <SearchIcon :size="17" />
       </button>
 
       <div class="w-px h-5 bg-[#1f1f1f] shrink-0" />

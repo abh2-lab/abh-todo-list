@@ -222,6 +222,14 @@
   box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.2);
 }
 
+/* Words found with the search: lit up for a moment after the jump */
+.editor-wrapper .ProseMirror .note-hit {
+  border-radius: 3px;
+  background: rgba(250, 204, 21, 0.35);
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.35);
+  color: #fff;
+}
+
 /* Placeholder */
 .editor-wrapper .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

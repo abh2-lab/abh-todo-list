@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { AppView } from '~/types/docs'
 import type { OpenHow } from '~/composables/useDocuments'
+import type { FocusLine } from '~/composables/useFocusLine'
 
 // This page is "/" and also "/note/<id>" (app/router.options.ts). The fixed key keeps the page
 // (and its editor) when you go from one note to another, so every note keeps its own undo list.
@@ -112,6 +113,20 @@ async function showNotes() {
 async function openDoc(id: string) {
   await showNotes()
   await loadDoc(id)
+}
+
+/** A line found with the search: open its note and jump to the line. */
+const focusLine = useFocusLine()
+async function openLine(line: FocusLine) {
+  await showNotes()
+  focusLine.value = line
+  if (line.docId !== activeDoc.value?.id) await loadDoc(line.docId)
+}
+
+const sidebarRef = ref<{ focusSearch: () => void } | null>(null)
+function openSearch() {
+  sidebarOpen.value = true
+  void nextTick(() => sidebarRef.value?.focusSearch())
 }
 
 async function makeDoc(opts?: { private?: boolean }) {
@@ -236,6 +251,7 @@ onBeforeUnmount(() => {
       :open-failed="openFailed"
       @retry-open="openFirst"
       @select-doc="openDoc"
+      @open-line="openLine"
       @delete-doc="deleteDoc"
       @open-trash="trashOpen = true"
       @new-doc="makeDoc"
@@ -263,6 +279,7 @@ onBeforeUnmount(() => {
         :pending-count="pendingCount"
         @update:title="updateTitle"
         @toggle-sidebar="sidebarOpen = !sidebarOpen"
+        @search="openSearch"
         @toggle-view-mode="viewMode = !viewMode"
         @new-doc="makeDoc()"
         @set-shared="setShared"
@@ -286,11 +303,13 @@ onBeforeUnmount(() => {
         <Transition name="slide-left">
           <DocSidebar
             v-if="sidebarOpen"
+            ref="sidebarRef"
             class="absolute left-0 top-0 bottom-0 z-30"
             :docs="docs"
             :active-id="view === 'notes' ? activeDoc?.id ?? null : null"
             :logged-in="loggedIn"
             @select="openDoc"
+            @open-line="openLine"
             @delete="deleteDoc"
             @new-doc="makeDoc"
             @open-trash="trashOpen = true"
