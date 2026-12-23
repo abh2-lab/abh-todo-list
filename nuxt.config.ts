@@ -76,6 +76,8 @@ export default defineNuxtConfig({
         '@tiptap/extension-youtube',
         '@tiptap/extension-typography',
         '@tiptap/extensions',
+        '@tiptap/suggestion',
+        'gemoji',
       ],
       exclude: ['@tiptap/pm'],
     },

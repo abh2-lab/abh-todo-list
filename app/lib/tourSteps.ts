@@ -20,9 +20,9 @@ export function tourSteps({ loggedIn, phone }: { loggedIn: boolean; phone: boole
       target: 'menu',
       title: 'All your notes',
       text: loggedIn
-        ? 'Open the list of notes here. "My notes" are private: only you can see them. Public notes, which everyone can read and edit, are folded at the bottom.'
+        ? 'Open the list of notes here, and search in all of them. "My notes" are private: only you can see them. Public notes, which everyone can read and edit, are folded at the bottom.'
           + (phone ? ' This menu also has Daily tasks, Pending and Help.' : '')
-        : 'Open the list of notes here. These notes are public: anyone can read and edit them.',
+        : 'Open the list of notes here, and search in all of them. These notes are public: anyone can read and edit them.',
     },
     {
       target: 'new-note',
@@ -39,7 +39,7 @@ export function tourSteps({ loggedIn, phone }: { loggedIn: boolean; phone: boole
     {
       target: 'toolbar',
       title: 'Write and style your note',
-      text: 'Headings, bold, lists and checklists. You can also add images, YouTube videos, links and tables. Your note saves by itself while you type.',
+      text: 'Headings, bold, lists and checklists. You can also add images, emojis, YouTube videos, links and tables. For an emoji you can also type : and its name, like :smile:. Your note saves by itself while you type.',
     },
   ]
 
@@ -71,7 +71,7 @@ export function tourSteps({ loggedIn, phone }: { loggedIn: boolean; phone: boole
       {
         target: 'nav-tasks',
         title: 'Daily tasks',
-        text: `${inMenu}A calendar of your tasks. A green dot is done, red is not done and the day is over, grey is not done yet. Move a task to the next day or pick a date, open its note, or select many tasks at once.`,
+        text: `${inMenu}A calendar of your tasks. A green dot is done, red is not done and the day is over, grey is not done yet. A small page in the corner means you made a note that day. Move a task to the next day or pick a date, open its note, or select many tasks at once.`,
       },
       {
         target: 'nav-pending',

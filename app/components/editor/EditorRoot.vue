@@ -9,8 +9,10 @@ import Typography from '@tiptap/extension-typography'
 import { Placeholder } from '@tiptap/extensions'
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import ResizableMedia from './ResizableMedia.vue'
+import EmojiList from './EmojiList.vue'
 import type { TocHeading } from '~/types/editor'
 import { TaskLines } from '~/lib/taskLines'
+import { EmojiTyping, type EmojiChoice } from '~/lib/emojiTyping'
 import { SafeLink } from '~/lib/safeLink'
 import { NoteHit, revealHit } from '~/lib/noteHit'
 import { LINK_REL, cleanNoteContent } from '#shared/noteContent'
@@ -46,6 +48,10 @@ const ResizableImage = Image.extend({
 })
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
+
+// The list of emojis that opens while you type ":ta…" (null = closed).
+const emojiChoice = shallowRef<EmojiChoice | null>(null)
+const emojiList = ref<InstanceType<typeof EmojiList> | null>(null)
 
 // A note can come from anyone (public notes): show only a cleaned copy (shared/noteContent.ts).
 // Not a note yet (a new, empty one): start with an empty page.
@@ -90,6 +96,10 @@ const editor = useEditor({
     }),
     TaskLines,
     NoteHit,
+    EmojiTyping.configure({
+      onList: (choice) => { emojiChoice.value = choice },
+      onKey: (event) => emojiList.value?.onKey(event) ?? false,
+    }),
   ],
   editorProps: {
     handlePaste(view, event) {
@@ -277,6 +287,9 @@ onBeforeUnmount(() => {
           {{ taskError }}
         </div>
       </Transition>
+
+      <!-- Emojis for the typed ":name" -->
+      <EmojiList v-if="emojiChoice" ref="emojiList" :choice="emojiChoice" />
 
       <!-- The menu of a task line (from its tag) -->
       <TasksLineMenu

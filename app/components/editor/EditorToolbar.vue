@@ -2,7 +2,9 @@
 import { BoldIcon, CalendarCheckIcon, CodeIcon, Grid2x2XIcon, ImageIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, ListTodoIcon, MinusIcon, PanelTopIcon, QuoteIcon, Redo2Icon, SquareCodeIcon, SquarePlayIcon, StrikethroughIcon, TableIcon, Undo2Icon, UnlinkIcon } from '@lucide/vue'
 import { TableColumnDeleteIcon, TableColumnLeftIcon, TableColumnRightIcon, TableRowAboveIcon, TableRowBelowIcon, TableRowDeleteIcon } from '~/lib/tableIcons'
 import type { Editor } from '@tiptap/vue-3'
+import { insertEmoji } from '~/lib/emojiTyping'
 import { isOnTaskLine, lateTasksAtCursor } from '~/lib/taskLines'
+import EmojiPicker from './EmojiPicker.vue'
 import { youtubeSrc } from '#shared/noteContent'
 
 const props = defineProps<{
@@ -208,6 +210,9 @@ const buttons = computed<BtnDef[]>(() => {
         <ImageIcon :size="18" />
       </button>
       <input ref="imageInput" type="file" accept="image/*" class="hidden" @change="insertImage" />
+
+      <!-- Emoji -->
+      <EmojiPicker @pick="(char: string) => editor && insertEmoji(editor, char)" />
 
       <!-- Insert YouTube -->
       <button title="Insert YouTube Video" class="toolbar-btn" @click="showYoutubeModal = true">
